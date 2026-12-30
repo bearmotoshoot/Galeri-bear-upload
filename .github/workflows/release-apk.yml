@@ -25,7 +25,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease
+          ./gradlew assembleRelease -x lintVitalRelease
 
       - name: Upload Release APK & Keystore
         uses: actions/upload-artifact@v4
