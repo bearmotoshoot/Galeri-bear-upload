@@ -12,10 +12,9 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Generate Keystore & Print SHA-1
+      - name: Decode Keystore from Secret
         run: |
-          keytool -genkeypair -v -keystore my-upload-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias "${{ secrets.KEY_ALIAS }}" -storepass "${{ secrets.STORE_PASSWORD }}" -keypass "${{ secrets.KEY_PASSWORD }}" -dname "CN=Galeri Bear, OU=Dev, O=Galeri Bear, L=Garut, S=Jawa Barat, C=ID"
-          keytool -list -v -keystore my-upload-key.jks -alias "${{ secrets.KEY_ALIAS }}" -storepass "${{ secrets.STORE_PASSWORD }}" | grep "SHA1:"
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > my-upload-key.jks
 
       - name: Build Release APK
         env:
@@ -27,10 +26,8 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease -x lintVitalRelease
 
-      - name: Upload Release APK & Keystore
+      - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
           name: galeri-bear-release
-          path: |
-            app/build/outputs/apk/release/*.apk
-            my-upload-key.jks
+          path: app/build/outputs/apk/release/*.apk
