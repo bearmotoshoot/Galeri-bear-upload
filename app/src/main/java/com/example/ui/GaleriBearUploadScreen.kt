@@ -203,6 +203,13 @@ fun GaleriBearUploadScreen(
         )
     }
 
+    if (state.showCellularWarning) {
+        CellularWarningDialog(
+            onDismiss = viewModel::dismissCellularWarning,
+            onProceed = { viewModel.confirmCellularUpload(context) }
+        )
+    }
+
     Scaffold(
         containerColor = bgColor,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -745,7 +752,11 @@ fun GaleriBearUploadScreen(
                         "Belum ada foto dipilih."
                     }
                     val shouldShowStatusCard = state.isBusy ||
-                        (state.statusLog.isNotBlank() && state.statusLog != currentPhotoBoxText)
+                        (!state.isStatusDismissed && state.statusLog.isNotBlank() && state.statusLog != currentPhotoBoxText)
+
+                    if (state.isConfirmed && state.recentBatchWarning != null) {
+                        WarningNoticeBanner(text = state.recentBatchWarning!!)
+                    }
 
                     if (shouldShowStatusCard) {
                         StatusLogCard(
@@ -754,7 +765,16 @@ fun GaleriBearUploadScreen(
                             isConfirmed = state.isConfirmed,
                             progressValue = state.progressValue,
                             progressMax = state.progressMax,
-                            onStopUpload = { viewModel.stopActiveUpload(context) }
+                            isWaitingForNetwork = state.isWaitingForNetwork,
+                            onStopUpload = { viewModel.stopActiveUpload(context) },
+                            onDismiss = { viewModel.dismissStatusCard() }
+                        )
+                    }
+
+                    if (state.uploadHistory.isNotEmpty()) {
+                        UploadHistoryCard(
+                            entries = state.uploadHistory,
+                            onClear = viewModel::clearUploadHistory
                         )
                     }
                 }

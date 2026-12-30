@@ -4,10 +4,13 @@ import android.content.Context
 import android.util.Base64
 import androidx.test.core.app.ApplicationProvider
 import com.example.engine.GaleriBearDriveClient
+import com.example.engine.GaleriBearNetworkMonitor
 import com.example.engine.GaleriBearUploadJobManifest
 import com.example.engine.GaleriBearUploadPipeline
 import com.example.engine.GaleriBearUploadService
 import com.example.engine.SecureTokenStore
+import com.example.engine.UploadHistoryEntry
+import com.example.engine.UploadHistoryStore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import okhttp3.Interceptor
@@ -525,5 +528,112 @@ class GaleriBearStage2Test {
         assertTrue(legacyLoaded.fullMode)
 
         GaleriBearUploadJobManifest.clear(ctx)
+    }
+
+    @Test
+    fun `upload history keeps newest 5 entries and supports clear`() {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        UploadHistoryStore.clear(ctx)
+        assertTrue(UploadHistoryStore.load(ctx).isEmpty())
+
+        for (i in 1..7) {
+            UploadHistoryStore.record(
+                ctx,
+                UploadHistoryEntry(
+                    timestampMs = 1_700_000_000_000L + i * 60_000L,
+                    dateIso = "2026-12-0$i",
+                    lokasi = "Lokasi $i",
+                    modeLabel = if (i % 2 == 0) "SYNC" else "UPLOAD SAJA",
+                    uploaded = i * 10,
+                    skipped = 1,
+                    failed = 0,
+                    durationMs = i * 10_000L,
+                    avgKbPerSec = 350,
+                    status = "ok"
+                )
+            )
+        }
+
+        val loaded = UploadHistoryStore.load(ctx)
+        assertEquals(5, loaded.size)
+        assertEquals("Lokasi 7", loaded.first().lokasi)
+        assertEquals("07/12/2026", loaded.first().formattedDate)
+        assertEquals("Lokasi 3", loaded.last().lokasi)
+
+        UploadHistoryStore.clear(ctx)
+        assertTrue(UploadHistoryStore.load(ctx).isEmpty())
+    }
+
+    @Test
+    fun `batch signature is deterministic regardless of photo order or case`() {
+        val sigA = UploadHistoryStore.buildBatchSignature(
+            "2026-12-03",
+            "Cijapati",
+            listOf("DSC0002.JPG", "dsc0001.jpg")
+        )
+        val sigB = UploadHistoryStore.buildBatchSignature(
+            "2026-12-03",
+            "cijapati",
+            listOf("DSC0001.JPG", "DSC0002.jpg")
+        )
+        val sigC = UploadHistoryStore.buildBatchSignature(
+            "2026-12-04",
+            "Cijapati",
+            listOf("DSC0001.JPG", "DSC0002.JPG")
+        )
+        assertEquals(sigA, sigB)
+        assertNotEquals(sigA, sigC)
+    }
+
+    @Test
+    fun `network monitor waits until back online and toggles waiting state`() = runBlocking {
+        val checks = AtomicInteger(0)
+        val waitingEvents = mutableListOf<Boolean>()
+        val ok = GaleriBearNetworkMonitor.awaitInternetConnection(
+            isOnlineFn = { checks.incrementAndGet() >= 3 },
+            maxWaitMs = 10_000L,
+            pollIntervalMs = 500L,
+            sleepFn = { },
+            onWaitingChange = { waitingEvents.add(it) }
+        )
+        assertTrue(ok)
+        assertEquals(listOf(true, false), waitingEvents)
+
+        val timedOutEvents = mutableListOf<Boolean>()
+        val failed = GaleriBearNetworkMonitor.awaitInternetConnection(
+            isOnlineFn = { false },
+            maxWaitMs = 1_500L,
+            pollIntervalMs = 500L,
+            sleepFn = { },
+            onWaitingChange = { timedOutEvents.add(it) }
+        )
+        assertFalse(failed)
+        assertEquals(listOf(true, false), timedOutEvents)
+    }
+
+    @Test
+    fun `drive client waits for network recovery on IO error then succeeds`() = runBlocking {
+        val attempts = AtomicInteger(0)
+        val waitCalls = AtomicInteger(0)
+        val client = GaleriBearDriveClient(
+            httpClient = fakeClient { req ->
+                if (attempts.incrementAndGet() == 1) {
+                    throw IOException("network unreachable")
+                }
+                jsonResponse(req, 200, """{"files":[{"id":"recovered"}]}""")
+            },
+            sleepFn = { },
+            networkWaitFn = {
+                waitCalls.incrementAndGet()
+                true
+            }
+        )
+        val res = client.driveRequestWithRetry(
+            token = "tok",
+            requestBuilder = { okhttp3.Request.Builder().url("https://example.test/files").get().build() }
+        )
+        assertEquals("recovered", res.getJSONArray("files").getJSONObject(0).getString("id"))
+        assertEquals(1, waitCalls.get())
+        assertEquals(2, attempts.get())
     }
 }

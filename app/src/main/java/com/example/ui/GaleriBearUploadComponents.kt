@@ -37,19 +37,25 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.BatterySaver
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.SignalCellularAlt
 import androidx.compose.material.icons.rounded.StopCircle
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
@@ -94,6 +100,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.engine.GaleriBearUploadService
+import com.example.engine.UploadHistoryEntry
+import com.example.engine.UploadHistoryStore
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -508,6 +517,194 @@ internal fun LogoutConfirmDialog(
 }
 
 @Composable
+internal fun CellularWarningDialog(
+    onDismiss: () -> Unit,
+    onProceed: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
+        shape = CardCornerShape,
+        icon = {
+            Icon(
+                imageVector = Icons.Rounded.SignalCellularAlt,
+                contentDescription = null,
+                tint = WarningAccent,
+                modifier = Modifier.size(28.dp)
+            )
+        },
+        title = {
+            Text(
+                text = "Memakai Data Seluler",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        },
+        text = {
+            Text(
+                text = "Wi-Fi tidak terhubung. Unggahan foto akan memakai kuota data seluler Anda. Lanjutkan?",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onProceed,
+                modifier = Modifier.testTag("cellular_proceed_button")
+            ) {
+                Text(
+                    text = "Lanjutkan",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("cellular_cancel_button")
+            ) {
+                Text(
+                    text = "Batal",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    )
+}
+
+@Composable
+internal fun UploadHistoryCard(
+    entries: List<UploadHistoryEntry>,
+    onClear: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = CardCornerShape,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("upload_history_card")
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.History,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = "Riwayat Unggahan (${entries.size})",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                IconButton(
+                    onClick = onClear,
+                    modifier = Modifier.testTag("clear_history_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.DeleteOutline,
+                        contentDescription = "Hapus riwayat unggahan",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+
+            entries.forEachIndexed { idx, entry ->
+                if (idx > 0) {
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                    )
+                }
+                UploadHistoryRow(entry)
+            }
+        }
+    }
+}
+
+@Composable
+private fun UploadHistoryRow(entry: UploadHistoryEntry) {
+    val (statusLabel, statusColor) = when (entry.status) {
+        "ok" -> "Berhasil" to SuccessAccent
+        "partial" -> "Sebagian gagal" to MaterialTheme.colorScheme.error
+        "sync_failed" -> "Sync gagal" to WarningAccent
+        "stopped" -> "Dijeda" to WarningAccent
+        else -> "Selesai" to SuccessAccent
+    }
+    val duration = GaleriBearUploadService.formatDuration(entry.durationMs)
+    val speed = if (entry.avgKbPerSec > 0) {
+        " • ${GaleriBearUploadService.formatSpeed(entry.avgKbPerSec.toDouble())}"
+    } else {
+        ""
+    }
+    val timeStr = UploadHistoryStore.formatTimestamp(entry.timestampMs)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "${entry.formattedDate} • ${entry.lokasi}",
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold
+                ),
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = statusLabel,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                ),
+                color = statusColor
+            )
+        }
+        Text(
+            text = "${entry.uploaded} masuk, ${entry.skipped} lewat, ${entry.failed} gagal • $duration$speed",
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = buildString {
+                append(entry.modeLabel)
+                if (timeStr.isNotBlank()) {
+                    append(" • ")
+                    append(timeStr)
+                }
+            },
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f)
+        )
+    }
+}
+
+@Composable
 internal fun AdminLoginCard(
     passwordInput: String,
     isLoading: Boolean,
@@ -803,13 +1000,15 @@ internal fun StatusLogCard(
     progressValue: Float,
     progressMax: Float,
     modifier: Modifier = Modifier,
-    onStopUpload: (() -> Unit)? = null
+    isWaitingForNetwork: Boolean = false,
+    onStopUpload: (() -> Unit)? = null,
+    onDismiss: (() -> Unit)? = null
 ) {
-    val lower = message.lowercase(Locale("id", "ID"))
-    val isWarning = !isBusy && (
+    val lower = message.lowercase(Locale.forLanguageTag("id-ID"))
+    val isWarning = (isBusy && isWaitingForNetwork) || (!isBusy && (
         lower.contains("dihentikan") ||
             lower.contains("dijeda")
-        )
+        ))
     val isError = !isBusy && !isWarning && (
         lower.contains("gagal") ||
             lower.contains("dibatalkan") ||
@@ -842,6 +1041,7 @@ internal fun StatusLogCard(
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     val headerLabel = when {
+        isBusy && isWaitingForNetwork -> "Menunggu Jaringan"
         isBusy -> "Progres Unggahan"
         isError -> "Perlu Perhatian"
         isWarning -> "Dijeda"
@@ -850,6 +1050,7 @@ internal fun StatusLogCard(
         else -> "Status"
     }
     val iconVector = when {
+        isBusy && isWaitingForNetwork -> Icons.Rounded.WifiOff
         isError -> Icons.Rounded.ErrorOutline
         isWarning -> Icons.Rounded.WarningAmber
         isSuccess -> Icons.Rounded.CheckCircle
@@ -902,8 +1103,20 @@ internal fun StatusLogCard(
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontWeight = FontWeight.ExtraBold
                         ),
-                        color = MaterialTheme.colorScheme.primary
+                        color = if (isWaitingForNetwork) WarningAccent else MaterialTheme.colorScheme.primary
                     )
+                } else if (!isBusy && onDismiss != null) {
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.testTag("status_card_dismiss_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Tutup notifikasi",
+                            tint = accentColor,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
 

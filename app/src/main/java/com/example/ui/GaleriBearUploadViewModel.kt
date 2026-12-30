@@ -11,10 +11,13 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.engine.GaleriBearDriveClient
 import com.example.engine.GaleriBearImageEngine
+import com.example.engine.GaleriBearNetworkMonitor
 import com.example.engine.GaleriBearUploadJobManifest
 import com.example.engine.GaleriBearUploadService
 import com.example.engine.GaleriBearUploadStateHolder
 import com.example.engine.SecureTokenStore
+import com.example.engine.UploadHistoryEntry
+import com.example.engine.UploadHistoryStore
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.auth.api.signin.GoogleSignInStatusCodes
@@ -66,7 +69,12 @@ data class GaleriState(
     val pendingSyncInfo: String? = null,
     val sessionExpired: Boolean = false,
     val failedPhotosCount: Int = 0,
-    val duplicateNamesWarning: String? = null
+    val duplicateNamesWarning: String? = null,
+    val isStatusDismissed: Boolean = false,
+    val isWaitingForNetwork: Boolean = false,
+    val uploadHistory: List<UploadHistoryEntry> = emptyList(),
+    val showCellularWarning: Boolean = false,
+    val recentBatchWarning: String? = null
 )
 
 class GaleriBearUploadViewModel(application: Application) : AndroidViewModel(application) {
@@ -88,11 +96,13 @@ class GaleriBearUploadViewModel(application: Application) : AndroidViewModel(app
     private var authResolutionCount: Int = 0
 
     private var lastObservedSyncCounter: Long = GaleriBearUploadStateHolder.state.value.syncChangedCounter
+    private var lastObservedHistoryCounter: Long = GaleriBearUploadStateHolder.state.value.historyChangedCounter
     private var lastObservedAuthExpiredCounter: Long = GaleriBearUploadStateHolder.state.value.authExpiredCounter
     private var lastObservedServiceJobId: String = ""
     private var lastObservedServiceRunning: Boolean = false
     private var lastObservedServiceLog: String = ""
     private var lastObservedFailedCount: Int = -1
+    private var lastObservedWaitingNet: Boolean = false
     private var pendingRetryFailedOnly: Boolean = false
 
     companion object {
@@ -122,7 +132,8 @@ class GaleriBearUploadViewModel(application: Application) : AndroidViewModel(app
                 clientId = savedCid,
                 serviceAccountEmail = savedSa,
                 dateInput = defaultDateStr,
-                selectedMode = savedMode
+                selectedMode = savedMode,
+                uploadHistory = UploadHistoryStore.load(application)
             )
         }
         updateDayOfWeek(defaultDateStr)
@@ -141,6 +152,10 @@ class GaleriBearUploadViewModel(application: Application) : AndroidViewModel(app
                     lastObservedSyncCounter = svc.syncChangedCounter
                     checkPendingSync()
                 }
+                if (svc.historyChangedCounter != lastObservedHistoryCounter) {
+                    lastObservedHistoryCounter = svc.historyChangedCounter
+                    _state.update { it.copy(uploadHistory = UploadHistoryStore.load(getApplication())) }
+                }
                 if (svc.authExpiredCounter != lastObservedAuthExpiredCounter) {
                     lastObservedAuthExpiredCounter = svc.authExpiredCounter
                     clearCachedDriveToken()
@@ -149,12 +164,14 @@ class GaleriBearUploadViewModel(application: Application) : AndroidViewModel(app
                 val serviceUpdated = svc.jobId != lastObservedServiceJobId ||
                     svc.isRunning != lastObservedServiceRunning ||
                     svc.statusLog != lastObservedServiceLog ||
-                    failedCountNow != lastObservedFailedCount
+                    failedCountNow != lastObservedFailedCount ||
+                    svc.isWaitingForNetwork != lastObservedWaitingNet
                 if (svc.hasActiveSession && serviceUpdated) {
                     lastObservedServiceJobId = svc.jobId
                     lastObservedServiceRunning = svc.isRunning
                     lastObservedServiceLog = svc.statusLog
                     lastObservedFailedCount = failedCountNow
+                    lastObservedWaitingNet = svc.isWaitingForNetwork
                     _state.update { cur ->
                         cur.copy(
                             isBusy = svc.isRunning,
@@ -162,6 +179,8 @@ class GaleriBearUploadViewModel(application: Application) : AndroidViewModel(app
                             progressMax = svc.progressMax,
                             statusLog = svc.statusLog,
                             failedPhotosCount = failedCountNow,
+                            isWaitingForNetwork = svc.isWaitingForNetwork,
+                            isStatusDismissed = false,
                             isConfirmed = if (svc.isRunning) false else cur.isConfirmed
                         )
                     }
@@ -300,13 +319,37 @@ class GaleriBearUploadViewModel(application: Application) : AndroidViewModel(app
 
     fun setLocation(loc: String) {
         prefs.edit().putString("last_location", loc).apply()
-        _state.update { it.copy(selectedLocation = loc, isConfirmed = false) }
+        _state.update { it.copy(selectedLocation = loc, isConfirmed = false, recentBatchWarning = null) }
     }
 
     fun setMode(mode: String) {
         val safeMode = if (mode in VALID_MODES) mode else "full"
         prefs.edit().putString(KEY_LAST_MODE, safeMode).apply()
-        _state.update { it.copy(selectedMode = safeMode, isConfirmed = false) }
+        _state.update { it.copy(selectedMode = safeMode, isConfirmed = false, recentBatchWarning = null) }
+    }
+
+    fun dismissStatusCard() {
+        _state.update { it.copy(isStatusDismissed = true) }
+    }
+
+    fun clearUploadHistory() {
+        UploadHistoryStore.clear(getApplication())
+        _state.update { it.copy(uploadHistory = emptyList()) }
+    }
+
+    fun dismissCellularWarning() {
+        pendingRetryFailedOnly = false
+        _state.update { it.copy(showCellularWarning = false) }
+    }
+
+    fun confirmCellularUpload(context: Context) {
+        val isRetry = pendingRetryFailedOnly
+        _state.update { it.copy(showCellularWarning = false) }
+        if (isRetry) {
+            retryFailedPhotos(context, allowCellular = true)
+        } else {
+            startUploadProcess(context, allowCellular = true)
+        }
     }
 
     fun logoutAdmin() {
@@ -388,6 +431,8 @@ class GaleriBearUploadViewModel(application: Application) : AndroidViewModel(app
                 pickedPhotoLastModified = picked.map { p -> p.lastModifiedMs },
                 isConfirmed = false,
                 duplicateNamesWarning = warning,
+                recentBatchWarning = null,
+                isStatusDismissed = false,
                 statusLog = if (picked.isNotEmpty()) "${picked.size} foto dipilih." else "Belum ada foto dipilih."
             )
         }
@@ -402,6 +447,8 @@ class GaleriBearUploadViewModel(application: Application) : AndroidViewModel(app
                 pickedPhotoLastModified = emptyList(),
                 isConfirmed = false,
                 duplicateNamesWarning = null,
+                recentBatchWarning = null,
+                isStatusDismissed = false,
                 statusLog = "Belum ada foto dipilih."
             )
         }
@@ -453,12 +500,12 @@ class GaleriBearUploadViewModel(application: Application) : AndroidViewModel(app
         return "$y-$mo-$d"
     }
 
-    fun startUploadProcess(context: Context) {
+    fun startUploadProcess(context: Context, allowCellular: Boolean = false) {
         if (GaleriBearUploadStateHolder.isRunning()) return
         val state = _state.value
         val dateIso = isoDate()
         if (dateIso.isBlank() || state.selectedLocation.isBlank() || state.pickedPhotosCount == 0 || state.serviceAccountEmail.isBlank()) {
-            _state.update { it.copy(statusLog = "Lengkapi tanggal, lokasi, dan pilih foto.") }
+            _state.update { it.copy(isStatusDismissed = false, statusLog = "Lengkapi tanggal, lokasi, dan pilih foto.") }
             return
         }
 
@@ -468,12 +515,27 @@ class GaleriBearUploadViewModel(application: Application) : AndroidViewModel(app
                 "upload_only" -> "UPLOAD SAJA"
                 else -> "SYNC"
             }
+            val sig = UploadHistoryStore.buildBatchSignature(dateIso, state.selectedLocation, state.pickedPhotoNames)
+            val isSameAsLastOk = sig == UploadHistoryStore.getLastOkBatchSignature(context)
+            val warning = if (isSameAsLastOk) {
+                "Perhatian: Foto, tanggal, dan lokasi ini baru saja selesai diunggah. Pastikan Anda tidak salah pilih event."
+            } else {
+                null
+            }
             _state.update {
                 it.copy(
                     isConfirmed = true,
+                    recentBatchWarning = warning,
+                    isStatusDismissed = false,
                     statusLog = "Periksa dulu:\nJumlah foto: ${state.pickedPhotosCount}\nTanggal: ${state.dayOfWeekLabel}\nLokasi: ${state.selectedLocation}\nProses: $modeLabel"
                 )
             }
+            return
+        }
+
+        if (!allowCellular && GaleriBearNetworkMonitor.isOnMeteredCellular(context)) {
+            pendingRetryFailedOnly = false
+            _state.update { it.copy(showCellularWarning = true) }
             return
         }
 
@@ -490,21 +552,26 @@ class GaleriBearUploadViewModel(application: Application) : AndroidViewModel(app
 
     fun stopActiveUpload(context: Context) {
         if (!GaleriBearUploadStateHolder.isRunning()) return
-        _state.update { it.copy(statusLog = "Menghentikan unggahan...") }
+        _state.update { it.copy(isStatusDismissed = false, statusLog = "Menghentikan unggahan...") }
         GaleriBearUploadService.stopUpload(context)
     }
 
-    fun retryFailedPhotos(context: Context) {
+    fun retryFailedPhotos(context: Context, allowCellular: Boolean = false) {
         if (GaleriBearUploadStateHolder.isRunning()) return
         val failed = GaleriBearUploadStateHolder.state.value.failedPhotos
         if (failed.isEmpty()) {
-            _state.update { it.copy(failedPhotosCount = 0, statusLog = "Tidak ada foto gagal untuk diulang.") }
+            _state.update { it.copy(failedPhotosCount = 0, isStatusDismissed = false, statusLog = "Tidak ada foto gagal untuk diulang.") }
             return
         }
         val state = _state.value
         val dateIso = isoDate()
         if (dateIso.isBlank() || state.selectedLocation.isBlank() || state.serviceAccountEmail.isBlank()) {
-            _state.update { it.copy(statusLog = "Lengkapi tanggal dan lokasi terlebih dahulu.") }
+            _state.update { it.copy(isStatusDismissed = false, statusLog = "Lengkapi tanggal dan lokasi terlebih dahulu.") }
+            return
+        }
+        if (!allowCellular && GaleriBearNetworkMonitor.isOnMeteredCellular(context)) {
+            pendingRetryFailedOnly = true
+            _state.update { it.copy(showCellularWarning = true) }
             return
         }
         pendingRetryFailedOnly = true
@@ -694,6 +761,8 @@ class GaleriBearUploadViewModel(application: Application) : AndroidViewModel(app
             it.copy(
                 isBusy = true,
                 isConfirmed = false,
+                isStatusDismissed = false,
+                recentBatchWarning = null,
                 progressValue = 0f,
                 progressMax = photos.size.toFloat().coerceAtLeast(1f),
                 statusLog = if (failedOnly) "Mengulangi ${photos.size} foto gagal..." else "Menyiapkan folder..."

@@ -33,6 +33,7 @@ import kotlin.math.min
 class GaleriBearDriveClient(
     val httpClient: OkHttpClient = createDefaultHttpClient(),
     private val sleepFn: suspend (Long) -> Unit = { ms -> delay(ms) },
+    private val networkWaitFn: (suspend () -> Boolean)? = null,
     private val driveFilesBaseUrl: String = DEFAULT_DRIVE_FILES_URL,
     private val driveUploadUrl: String = DEFAULT_DRIVE_UPLOAD_URL,
     private val adminFoldersAddUrl: String = DEFAULT_ADMIN_FOLDERS_ADD_URL
@@ -60,6 +61,7 @@ class GaleriBearDriveClient(
         maxRetries: Int = MAX_NON_POST_RETRIES
     ): JSONObject = withContext(Dispatchers.IO) {
         var attempt = 0
+        var networkWaits = 0
         while (attempt <= maxRetries || (!isPost && attempt == 0)) {
             val raw: RawResponse? = try {
                 val req = requestBuilder().newBuilder()
@@ -91,6 +93,16 @@ class GaleriBearDriveClient(
                 raw.code >= 500 ||
                 raw.code == 429 ||
                 (raw.code == 403 && RATE_LIMIT_REGEX.containsMatchIn(raw.body))
+
+            if (raw == null && networkWaitFn != null && networkWaits < MAX_NETWORK_WAITS) {
+                networkWaits++
+                val onlineAgain = networkWaitFn()
+                if (!onlineAgain) {
+                    throw DriveRequestException("Drive gagal: menunggu koneksi internet terlalu lama")
+                }
+                sleepFn(1_000L)
+                if (!isPost) continue
+            }
 
             if (!transient || isPost || attempt >= maxRetries) {
                 val msg = if (raw != null) {
@@ -352,6 +364,7 @@ class GaleriBearDriveClient(
         const val FOLDER_MIME = "application/vnd.google-apps.folder"
         const val MAX_NON_POST_RETRIES = 6
         const val MAX_UPLOAD_RETRIES = 5
+        const val MAX_NETWORK_WAITS = 3
         const val BASE_BACKOFF_MS = 2_000L
         const val MAX_BACKOFF_MS = 60_000L
         const val CONNECT_TIMEOUT_SEC = 20L

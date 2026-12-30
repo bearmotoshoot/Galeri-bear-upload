@@ -19,6 +19,8 @@ data class UploadServiceUiState(
     val statusLog: String = "",
     val failedPhotos: List<GaleriBearUploadJobManifest.ManifestPhoto> = emptyList(),
     val syncChangedCounter: Long = 0L,
+    val historyChangedCounter: Long = 0L,
+    val isWaitingForNetwork: Boolean = false,
     val authExpiredCounter: Long = 0L,
     val lastAuthExpiredMessage: String = ""
 )
@@ -61,6 +63,10 @@ object GaleriBearUploadStateHolder {
 
     fun notifySyncChanged() {
         _state.update { it.copy(syncChangedCounter = it.syncChangedCounter + 1L) }
+    }
+
+    fun notifyHistoryChanged() {
+        _state.update { it.copy(historyChangedCounter = it.historyChangedCounter + 1L) }
     }
 
     fun notifyAuthExpired(message: String) {

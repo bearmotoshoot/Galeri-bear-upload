@@ -27,6 +27,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.io.File
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -47,6 +48,11 @@ class GaleriBearUploadService : Service() {
     private var uploadJob: Job? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private val lastProgressNotifyMs = AtomicLong(0L)
+    private val waitingNetworkCount = AtomicInteger(0)
+    @Volatile
+    private var activeBatchStartMs: Long = 0L
+    @Volatile
+    private var activeManifest: GaleriBearUploadJobManifest? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -100,6 +106,9 @@ class GaleriBearUploadService : Service() {
         }
 
         acquireWakeLock()
+        activeManifest = manifest
+        activeBatchStartMs = System.currentTimeMillis()
+        waitingNetworkCount.set(0)
 
         uploadJob = serviceScope.launch {
             try {
@@ -107,11 +116,24 @@ class GaleriBearUploadService : Service() {
             } catch (e: CancellationException) {
                 Log.w(TAG, "Upload job cancelled.", e)
                 val current = GaleriBearUploadStateHolder.state.value
+                val stoppedManifest = activeManifest
+                if (stoppedManifest != null && (current.uploaded > 0 || current.skipped > 0 || current.failed > 0)) {
+                    recordHistoryEntry(
+                        manifest = stoppedManifest,
+                        uploaded = current.uploaded,
+                        skipped = current.skipped,
+                        failed = current.failed,
+                        durationMs = (System.currentTimeMillis() - activeBatchStartMs).coerceAtLeast(0L),
+                        avgKbPerSec = 0,
+                        status = "stopped"
+                    )
+                }
                 val msg = "Unggahan dihentikan (${current.uploaded} masuk, ${current.skipped} dilewati). Tekan Kompres dan unggah untuk melanjutkan tanpa duplikat."
                 GaleriBearUploadStateHolder.update {
                     it.copy(
                         isRunning = false,
                         hasActiveSession = true,
+                        isWaitingForNetwork = false,
                         statusLog = msg
                     )
                 }
@@ -167,7 +189,44 @@ class GaleriBearUploadService : Service() {
     ) {
         val prefs = getSharedPreferences(SecureTokenStore.LEGACY_PREFS_NAME, Context.MODE_PRIVATE)
         val tokenStore = SecureTokenStore(this)
-        val driveClient = GaleriBearDriveClient()
+        val total = manifest.photos.size
+        val saEmail = manifest.serviceAccountEmail.trim()
+        val lokasi = manifest.lokasi
+        val dateIso = manifest.dateIso
+        val full = manifest.fullMode
+        val driveClient = GaleriBearDriveClient(
+            networkWaitFn = {
+                GaleriBearNetworkMonitor.awaitInternetConnection(
+                    isOnlineFn = { GaleriBearNetworkMonitor.isOnline(this@GaleriBearUploadService) },
+                    onWaitingChange = { waiting ->
+                        val count = if (waiting) {
+                            waitingNetworkCount.incrementAndGet()
+                        } else {
+                            waitingNetworkCount.decrementAndGet().coerceAtLeast(0)
+                        }
+                        if (waiting && count == 1) {
+                            val waitText = "Menunggu koneksi internet kembali..."
+                            GaleriBearUploadStateHolder.update {
+                                it.copy(
+                                    isWaitingForNetwork = true,
+                                    statusLog = waitText
+                                )
+                            }
+                            updateProgressNotification(
+                                contentText = waitText,
+                                done = GaleriBearUploadStateHolder.state.value.progressValue.toInt(),
+                                total = total,
+                                indeterminate = true
+                            )
+                        } else if (!waiting && count == 0) {
+                            GaleriBearUploadStateHolder.update {
+                                it.copy(isWaitingForNetwork = false)
+                            }
+                        }
+                    }
+                )
+            }
+        )
         val queueDir = File(cacheDir, GaleriBearUploadPipeline.QUEUE_DIR_NAME)
         val pipeline = GaleriBearUploadPipeline(
             queueDir = queueDir,
@@ -175,12 +234,6 @@ class GaleriBearUploadService : Service() {
             compLanes = GaleriBearUploadPipeline.DEFAULT_COMP_LANES,
             upLanes = GaleriBearUploadPipeline.DEFAULT_UP_LANES
         )
-
-        val total = manifest.photos.size
-        val saEmail = manifest.serviceAccountEmail.trim()
-        val lokasi = manifest.lokasi
-        val dateIso = manifest.dateIso
-        val full = manifest.fullMode
 
         prefs.edit().putString("gb_up_lok", lokasi).apply()
 
@@ -196,6 +249,7 @@ class GaleriBearUploadService : Service() {
                 failed = 0,
                 total = total,
                 failedPhotos = emptyList(),
+                isWaitingForNetwork = false,
                 statusLog = "Menyiapkan folder..."
             )
         }
@@ -382,6 +436,15 @@ class GaleriBearUploadService : Service() {
                 prefs.edit().putString("gb_up_sync", syncJobObj.toString()).apply()
                 GaleriBearUploadStateHolder.notifySyncChanged()
             }
+            recordHistoryEntry(
+                manifest = manifest,
+                uploaded = uploadedCount,
+                skipped = skippedCount,
+                failed = failedCount,
+                durationMs = elapsedMsTotal,
+                avgKbPerSec = avgKbPerSec,
+                status = "partial"
+            )
             val detailLines = result.failedDetails.take(10).joinToString("\n") { "• $it" } +
                 if (result.failedDetails.size > 10) "\n• dan ${result.failedDetails.size - 10} lainnya" else ""
             val header = result.fatalError?.message
@@ -392,6 +455,7 @@ class GaleriBearUploadService : Service() {
                 it.copy(
                     isRunning = false,
                     hasActiveSession = true,
+                    isWaitingForNetwork = false,
                     progressValue = (uploadedCount + skippedCount + failedCount).toFloat().coerceAtMost(total.toFloat()),
                     progressMax = total.toFloat().coerceAtLeast(1f),
                     uploaded = uploadedCount,
@@ -411,12 +475,24 @@ class GaleriBearUploadService : Service() {
         // Upload-only test mode: skip server sync & GitHub Actions completely.
         if (skipSync) {
             GaleriBearUploadJobManifest.clear(this)
+            recordHistoryEntry(
+                manifest = manifest,
+                uploaded = uploadedCount,
+                skipped = skippedCount,
+                failed = 0,
+                durationMs = elapsedMsTotal,
+                avgKbPerSec = avgKbPerSec,
+                status = "ok"
+            )
+            val sig = UploadHistoryStore.buildBatchSignature(dateIso, lokasi, manifest.photos.map { it.name })
+            UploadHistoryStore.saveLastOkBatchSignature(this, sig)
             val perfNote = if (uploadedCount > 0) " Waktu $durationLabel (rata-rata $avgSpeedLabel)." else " Waktu $durationLabel."
             val msg = "Selesai. $uploadedCount foto diunggah, $skippedCount dilewati karena sudah ada.$perfNote\nMode UPLOAD SAJA — sinkronisasi server dilewati."
             GaleriBearUploadStateHolder.update {
                 it.copy(
                     isRunning = false,
                     hasActiveSession = true,
+                    isWaitingForNetwork = false,
                     progressValue = total.toFloat().coerceAtLeast(1f),
                     progressMax = total.toFloat().coerceAtLeast(1f),
                     uploaded = uploadedCount,
@@ -441,6 +517,7 @@ class GaleriBearUploadService : Service() {
             it.copy(
                 isRunning = true,
                 hasActiveSession = true,
+                isWaitingForNetwork = false,
                 progressValue = total.toFloat().coerceAtLeast(1f),
                 progressMax = total.toFloat().coerceAtLeast(1f),
                 uploaded = uploadedCount,
@@ -466,6 +543,17 @@ class GaleriBearUploadService : Service() {
             prefs.edit().remove("gb_up_sync").apply()
             GaleriBearUploadJobManifest.clear(this)
             GaleriBearUploadStateHolder.notifySyncChanged()
+            recordHistoryEntry(
+                manifest = manifest,
+                uploaded = uploadedCount,
+                skipped = skippedCount,
+                failed = 0,
+                durationMs = elapsedMsTotal,
+                avgKbPerSec = avgKbPerSec,
+                status = "ok"
+            )
+            val sig = UploadHistoryStore.buildBatchSignature(dateIso, lokasi, manifest.photos.map { it.name })
+            UploadHistoryStore.saveLastOkBatchSignature(this, sig)
 
             val perfNote = if (uploadedCount > 0) " Waktu $durationLabel (rata-rata $avgSpeedLabel)." else " Waktu $durationLabel."
             val msg = "Selesai. $uploadedCount foto diunggah, $skippedCount dilewati karena sudah ada.$perfNote ${syncRes.optString("message", "")}\nBrowser/App boleh ditutup."
@@ -473,6 +561,7 @@ class GaleriBearUploadService : Service() {
                 it.copy(
                     isRunning = false,
                     hasActiveSession = true,
+                    isWaitingForNetwork = false,
                     progressValue = total.toFloat().coerceAtLeast(1f),
                     progressMax = total.toFloat().coerceAtLeast(1f),
                     uploaded = uploadedCount,
@@ -489,11 +578,21 @@ class GaleriBearUploadService : Service() {
             )
         } catch (e: Exception) {
             GaleriBearUploadJobManifest.clear(this)
+            recordHistoryEntry(
+                manifest = manifest,
+                uploaded = uploadedCount,
+                skipped = skippedCount,
+                failed = 0,
+                durationMs = elapsedMsTotal,
+                avgKbPerSec = avgKbPerSec,
+                status = "sync_failed"
+            )
             val msg = "Foto sudah masuk Drive ($uploadedCount diunggah, $skippedCount dilewati, $durationLabel), tetapi sinkronisasi gagal: ${e.localizedMessage ?: "error"}\nMasuk lagi di panel admin, lalu tekan Ulangi sinkronisasi."
             GaleriBearUploadStateHolder.update {
                 it.copy(
                     isRunning = false,
                     hasActiveSession = true,
+                    isWaitingForNetwork = false,
                     failedPhotos = emptyList(),
                     statusLog = msg
                 )
@@ -503,6 +602,38 @@ class GaleriBearUploadService : Service() {
                 contentText = "$uploadedCount diunggah, $skippedCount dilewati. Buka app untuk ulangi sinkronisasi."
             )
         }
+    }
+
+    private fun recordHistoryEntry(
+        manifest: GaleriBearUploadJobManifest,
+        uploaded: Int,
+        skipped: Int,
+        failed: Int,
+        durationMs: Long,
+        avgKbPerSec: Int,
+        status: String
+    ) {
+        val modeLabel = when {
+            manifest.skipSync -> "UPLOAD SAJA"
+            manifest.fullMode -> "SYNC + WM + SCAN AI"
+            else -> "SYNC"
+        }
+        UploadHistoryStore.record(
+            context = this,
+            entry = UploadHistoryEntry(
+                timestampMs = System.currentTimeMillis(),
+                dateIso = manifest.dateIso,
+                lokasi = manifest.lokasi,
+                modeLabel = modeLabel,
+                uploaded = uploaded,
+                skipped = skipped,
+                failed = failed,
+                durationMs = durationMs,
+                avgKbPerSec = avgKbPerSec,
+                status = status
+            )
+        )
+        GaleriBearUploadStateHolder.notifyHistoryChanged()
     }
 
     private fun acquireWakeLock() {
