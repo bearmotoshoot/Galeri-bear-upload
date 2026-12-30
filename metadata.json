@@ -1,0 +1,8 @@
+{
+  "name": "Galeri Bear Upload",
+  "description": "Kompres dan unggah foto dari folder ke Google Drive, lalu sinkronisasi ke galeribear.web.id.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

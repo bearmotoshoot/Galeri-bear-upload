@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Never back up encrypted or legacy admin tokens, pending upload manifests, or cache queues -->
+    <exclude domain="sharedpref" path="galeri_bear_secure_prefs.xml" />
+    <exclude domain="sharedpref" path="galeri_bear_prefs.xml" />
+    <exclude domain="file" path="active_upload_job.json" />
+    <exclude domain="cache" path="gb_upload_queue" />
+</full-backup-content>

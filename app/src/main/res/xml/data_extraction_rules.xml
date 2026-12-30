@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="galeri_bear_secure_prefs.xml" />
+        <exclude domain="sharedpref" path="galeri_bear_prefs.xml" />
+        <exclude domain="file" path="active_upload_job.json" />
+        <exclude domain="cache" path="gb_upload_queue" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="galeri_bear_secure_prefs.xml" />
+        <exclude domain="sharedpref" path="galeri_bear_prefs.xml" />
+        <exclude domain="file" path="active_upload_job.json" />
+        <exclude domain="cache" path="gb_upload_queue" />
+    </device-transfer>
+</data-extraction-rules>

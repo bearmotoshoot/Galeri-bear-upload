@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Unggah Foto — Admin Galeri Bear</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://accounts.google.com/gsi/client" async></script>
+<style>
+:root{
+  --bg:#09090b;--card:#121215;--surface:#18181b;--surface-2:#202025;
+  --border:#27272a;--border-strong:#3f3f46;
+  --text:#f4f4f5;--muted:#a1a1aa;--accent:#22d3ee;--accent-600:#0891b2;
+  --accent-soft:rgba(34,211,238,.12);--accent-ring:rgba(34,211,238,.28);
+  --danger:#fca5a5;--ok:#34d399;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;min-height:100svh;padding:20px 14px 36px;
+  font:14px/1.45 "Plus Jakarta Sans",system-ui,sans-serif;
+  background:radial-gradient(circle at top,rgba(6,182,212,.14),transparent 42%),var(--bg);
+  color:var(--text);
+}
+.wrap{max-width:480px;margin:auto}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{
+  width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
+  background:linear-gradient(135deg,#06b6d4,#0891b2);color:#04121a;
+  box-shadow:0 6px 20px rgba(6,182,212,.25);
+}
+h1{margin:0;font-size:18px;font-weight:800;letter-spacing:-.02em}
+.sub{margin:1px 0 0;font-size:12px;color:var(--muted)}
+.nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.nav a{
+  text-decoration:none;font-size:12px;font-weight:600;color:var(--accent);
+  padding:6px 12px;border-radius:999px;border:1px solid var(--border);
+  background:var(--surface);transition:.15s ease;
+}
+.nav a:hover{border-color:var(--accent);background:var(--accent-soft)}
+.card{
+  background:var(--card);border:1px solid var(--border);border-radius:18px;
+  padding:16px;box-shadow:0 16px 40px rgba(0,0,0,.4);
+}
+details#setup{
+  border:1px solid var(--border);background:var(--surface);
+  border-radius:12px;padding:10px 12px;margin-bottom:12px;
+}
+details#setup summary{cursor:pointer;font-weight:700;font-size:13px;color:var(--text);list-style:none;display:flex;justify-content:space-between;align-items:center}
+details#setup summary::after{content:"▾";color:var(--muted);font-size:12px}
+details#setup[open] summary::after{transform:rotate(180deg)}
+label{display:block;margin:12px 0 6px;font-size:12px;font-weight:700;color:#d4d4d8;letter-spacing:.01em}
+input,select,button{
+  box-sizing:border-box;width:100%;padding:11px 12px;border-radius:12px;
+  border:1px solid var(--border-strong);background:var(--surface);
+  color:var(--text);font:inherit;outline:none;transition:.15s ease;
+}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+input[readonly]{opacity:.72;cursor:default}
+button{
+  margin-top:16px;border:0;background:linear-gradient(135deg,#22d3ee,#06b6d4);
+  color:#04121a;font-weight:800;cursor:pointer;
+  box-shadow:0 6px 18px rgba(6,182,212,.22);
+}
+button:hover:not(:disabled){filter:brightness(1.06)}
+button:active:not(:disabled){transform:scale(.99)}
+button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+progress{
+  appearance:none;-webkit-appearance:none;width:100%;height:10px;
+  margin-top:12px;border-radius:999px;overflow:hidden;border:0;background:var(--surface-2);
+}
+progress::-webkit-progress-bar{background:var(--surface-2);border-radius:999px}
+progress::-webkit-progress-value{background:linear-gradient(90deg,#0891b2,#22d3ee);border-radius:999px}
+progress::-moz-progress-bar{background:linear-gradient(90deg,#0891b2,#22d3ee);border-radius:999px}
+#log{
+  white-space:pre-wrap;margin:14px 0 0;padding:12px 14px;border-radius:12px;
+  border:1px solid var(--border);background:var(--surface);color:#e4e4e7;
+  font-size:13px;line-height:1.5;min-height:44px;
+}
+#log:empty{display:none}
+[hidden]{display:none!important}
+.ket{color:var(--muted);font-size:12px;margin:8px 0 0;line-height:1.45}
+#info{
+  padding:8px 11px;border-radius:10px;border:1px dashed var(--border-strong);
+  background:rgba(255,255,255,.02);color:#e4e4e7;font-weight:600;
+}
+#hari{margin-top:6px;font-size:12px;font-weight:600;color:var(--accent);min-height:16px}
+.dua{display:flex;gap:8px}
+.dua button,#ubah,#bReset{
+  margin-top:0;background:var(--surface-2);color:var(--accent);
+  border:1px solid var(--border-strong);font-weight:700;box-shadow:none;
+}
+.dua button:hover:not(:disabled),#ubah:hover:not(:disabled){border-color:var(--accent);background:var(--accent-soft)}
+#ubah{margin-top:10px}
+#bReset{margin-top:8px;color:var(--muted);font-size:13px;padding:9px}
+#bReset:hover:not(:disabled){color:var(--danger);border-color:rgba(248,113,113,.45);background:rgba(239,68,68,.08)}
+.tgl{display:flex;gap:8px;position:relative}
+.tgl #kal{
+  width:46px;flex:none;margin:0;padding:0;display:grid;place-items:center;
+  background:var(--surface-2);color:var(--accent);border:1px solid var(--border-strong);
+  box-shadow:none;
+}
+.tgl #kal:hover:not(:disabled){border-color:var(--accent);background:var(--accent-soft)}
+.cal-pop{
+  position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:40;
+  background:#16161a;border:1px solid var(--border-strong);border-radius:16px;
+  padding:12px;box-shadow:0 20px 50px rgba(0,0,0,.65);
+}
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.cal-title{font-weight:800;font-size:14px;color:var(--text)}
+.cal-nav{
+  width:32px;height:32px;margin:0;padding:0;border-radius:10px;
+  background:var(--surface-2);color:var(--text);border:1px solid var(--border-strong);
+  box-shadow:none;font-size:15px;display:grid;place-items:center;
+}
+.cal-nav:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.cal-wk,.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal-wk span{font-size:11px;font-weight:700;color:var(--muted);padding:4px 0}
+.cal-day{
+  margin:0;padding:8px 0;border-radius:10px;border:1px solid transparent;
+  background:transparent;color:var(--text);font-size:13px;font-weight:600;box-shadow:none;
+}
+.cal-day:hover{background:var(--surface-2);border-color:var(--border-strong)}
+.cal-day.is-out{color:#52525b;font-weight:500}
+.cal-day.is-today{border-color:var(--accent);color:var(--accent)}
+.cal-day.is-sel{background:linear-gradient(135deg,#22d3ee,#06b6d4);color:#04121a;font-weight:800}
+.cal-foot{display:flex;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+.cal-foot button{
+  margin:0;padding:7px 10px;border-radius:10px;font-size:12px;font-weight:700;
+  background:var(--surface-2);color:var(--accent);border:1px solid var(--border-strong);box-shadow:none;
+}
+.cal-foot button:hover{border-color:var(--accent);background:var(--accent-soft)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    </div>
+    <div>
+      <h1>Unggah Foto</h1>
+      <p class="sub">Admin Galeri Bear</p>
+    </div>
+  </div>
+</div>
+<div class="nav">
+  <a href="/admin/admin">← Panel Admin</a>
+  <a href="https://galeribear.web.id/">Katalog</a>
+</div>
+<main id="isi" class="card" hidden>
+<details id="setup"><summary>Pengaturan OAuth (otomatis &amp; terkunci)</summary>
+  <label for="cid">ID Klien OAuth Google</label><input id="cid">
+  <label for="sa">Email akun layanan</label><input id="sa" type="email">
+  <button type="button" id="ubah">Ubah pengaturan</button>
+</details>
+<label for="tgl">Tanggal</label><div class="tgl">
+  <input id="tgl" inputmode="numeric" maxlength="10" placeholder="hh/bb/tttt" autocomplete="off">
+  <button type="button" id="kal" aria-label="Buka kalender" title="Buka kalender"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>
+  <div id="calPop" class="cal-pop" role="dialog" aria-label="Pilih tanggal" hidden>
+    <div class="cal-head">
+      <button type="button" class="cal-nav" id="calPrev" aria-label="Bulan sebelumnya">‹</button>
+      <div class="cal-title" id="calTitle"></div>
+      <button type="button" class="cal-nav" id="calNext" aria-label="Bulan berikutnya">›</button>
+    </div>
+    <div class="cal-wk"><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span></div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="cal-foot">
+      <button type="button" id="calYesterday">Kemarin</button>
+      <button type="button" id="calToday">Hari ini</button>
+      <button type="button" id="calClose" style="color:var(--muted)">Tutup</button>
+    </div>
+  </div>
+</div>
+<div id="hari" aria-live="polite"></div>
+<label for="lok">Lokasi</label><select id="lok"></select>
+<label>Foto (JPG)</label>
+<div class="dua">
+  <button type="button" id="bFoto">Pilih / tandai foto</button>
+  <button type="button" id="bFolder">Pilih semua (1 folder)</button>
+</div>
+<button type="button" id="bReset" hidden style="margin-top:8px;background:#0f172a;color:#94a3b8;font-weight:600">Hapus pilihan foto</button>
+<input id="files" type="file" accept=".jpg,.jpeg,image/jpeg,application/pdf" multiple hidden>
+<input id="dir" type="file" webkitdirectory multiple hidden>
+<p class="ket">Tip: gunakan <b>Pilih semua (1 folder)</b> untuk langsung mengambil semua JPG dalam 1 folder, atau <b>Pilih / tandai foto</b> untuk menandai satu per satu di galeri HP. Foto otomatis dikecilkan ke 1152 piksel (JPG 85%).</p>
+<p class="ket" id="info" role="status">Belum ada foto dipilih.</p>
+<label for="mode">Setelah unggah</label><select id="mode">
+  <option value="full">Sync + watermark + scan AI</option>
+  <option value="sync">Sync saja (untuk tes)</option>
+</select>
+<button id="go">Kompres dan unggah</button>
+<progress id="bar" value="0" max="1"></progress>
+<button type="button" id="bSync" hidden></button>
+<button id="lanjut" hidden>Sesi Google habis. Tekan untuk lanjutkan</button>
+</main>
+<p id="log" role="status"></p>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const say = t => $('log').textContent = t;
+let confirmed = false;
+const resetConfirm = () => { if (confirmed) say(''); confirmed = false; $('go').textContent = 'Kompres dan unggah'; };
+const DRIVE = 'https://www.googleapis.com/drive/v3/files';
+const FOLDER = 'application/vnd.google-apps.folder';
+const DEFAULT_CID = '85107940085-f2r1sth0adlnq5v17al007ftmo9aubb2.apps.googleusercontent.com';
+const DEFAULT_SA = 'galeri-drive-reader@project-1d152e53-3ce0-441d-a26.iam.gserviceaccount.com';
+const MAX = 1152, QUALITY = 0.85;
+const BATCH = 100; // jumlah foto per kelompok
+const COMP_LANES = 2, UP_LANES = 6;
+let token = '', busy = false, picked = [];
+
+const DEFAULTS = { cid: DEFAULT_CID, sa: DEFAULT_SA };
+for (const k of ['cid', 'sa']) {
+  const saved = (localStorage.getItem('gb_up_' + k) || '').trim();
+  const val = saved || DEFAULTS[k];
+  $(k).value = val;
+  if (!saved && val) localStorage.setItem('gb_up_' + k, val);
+  $(k).onchange = () => {
+    const v = $(k).value.trim() || DEFAULTS[k];
+    $(k).value = v;
+    localStorage.setItem('gb_up_' + k, v);
+  };
+}
+// Pengaturan tertutup dan terkunci jika sudah terisi.
+function lockSetup(on) {
+  $('cid').readOnly = $('sa').readOnly = on;
+  $('ubah').hidden = !on;
+}
+const filled = !!($('cid').value && $('sa').value);
+$('setup').open = !filled;
+lockSetup(filled);
+$('ubah').onclick = () => lockSetup(false);
+
+function pick(input) {
+  const all = [...input.files];
+  if (!all.length) return;
+  picked = all.filter(f => /\.jpe?g$/i.test(f.name) && !f.name.startsWith('._'))
+    .sort((a, b) => a.name.localeCompare(b.name, 'id', { numeric: true }));
+  resetConfirm();
+  const skipped = all.length - picked.length;
+  $('bReset').hidden = !picked.length;
+  $('info').textContent = `${picked.length} foto dipilih.` + (skipped ? ` ${skipped} berkas bukan JPG diabaikan.` : '');
+}
+$('bFoto').onclick = () => { $('files').value = ''; $('files').click(); };
+$('bFolder').onclick = () => { $('dir').value = ''; $('dir').click(); };
+$('bReset').onclick = () => {
+  picked = [];
+  resetConfirm();
+  $('bReset').hidden = true;
+  $('info').textContent = 'Belum ada foto dipilih.';
+};
+$('files').onchange = () => pick($('files'));
+$('dir').onchange = () => pick($('dir'));
+// Ketik angka saja; garis miring ditambahkan otomatis.
+function isoDate() {
+  const m = $('tgl').value.match(/^(\d{2})\/(\d{2})\/(20\d{2})$/);
+  if (!m) return '';
+  const iso = `${m[3]}-${m[2]}-${m[1]}`, d = new Date(iso + 'T00:00:00Z');
+  return !isNaN(d) && d.toISOString().startsWith(iso) ? iso : '';
+}
+$('tgl').oninput = () => {
+  const n = $('tgl').value.replace(/\D/g, '').slice(0, 8);
+  $('tgl').value = [n.slice(0, 2), n.slice(2, 4), n.slice(4)].filter(Boolean).join('/');
+  const iso = isoDate();
+  $('hari').textContent = iso ? new Date(iso + 'T00:00:00Z').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+    : n.length === 8 ? 'Tanggal tidak valid' : '';
+};
+
+const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+let calY = new Date().getFullYear(), calM = new Date().getMonth();
+const fmtIso = (y, m, d) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+const setDateIso = iso => {
+  $('tgl').value = iso.split('-').reverse().join('/');
+  $('tgl').oninput();
+  resetConfirm();
+};
+function renderCal() {
+  $('calTitle').textContent = `${BULAN[calM]} ${calY}`;
+  const grid = $('calGrid');
+  grid.innerHTML = '';
+  const first = new Date(calY, calM, 1);
+  const startOffset = (first.getDay() + 6) % 7; // Senin = 0
+  const daysInMonth = new Date(calY, calM + 1, 0).getDate();
+  const prevDays = new Date(calY, calM, 0).getDate();
+  const selIso = isoDate();
+  const now = new Date();
+  const todayIso = fmtIso(now.getFullYear(), now.getMonth(), now.getDate());
+  for (let i = 0; i < 42; i++) {
+    let y = calY, m = calM, d, out = false;
+    if (i < startOffset) {
+      d = prevDays - startOffset + i + 1;
+      m--; if (m < 0) { m = 11; y--; }
+      out = true;
+    } else if (i >= startOffset + daysInMonth) {
+      d = i - startOffset - daysInMonth + 1;
+      m++; if (m > 11) { m = 0; y++; }
+      out = true;
+    } else {
+      d = i - startOffset + 1;
+    }
+    const iso = fmtIso(y, m, d);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cal-day' + (out ? ' is-out' : '') + (iso === todayIso ? ' is-today' : '') + (iso === selIso ? ' is-sel' : '');
+    b.textContent = d;
+    b.onclick = () => { setDateIso(iso); $('calPop').hidden = true; };
+    grid.appendChild(b);
+  }
+}
+$('kal').onclick = e => {
+  e.stopPropagation();
+  const pop = $('calPop');
+  if (!pop.hidden) { pop.hidden = true; return; }
+  const iso = isoDate();
+  const base = iso ? new Date(iso + 'T00:00:00') : new Date();
+  calY = base.getFullYear(); calM = base.getMonth();
+  renderCal();
+  pop.hidden = false;
+};
+$('calPrev').onclick = () => { calM--; if (calM < 0) { calM = 11; calY--; } renderCal(); };
+$('calNext').onclick = () => { calM++; if (calM > 11) { calM = 0; calY++; } renderCal(); };
+$('calToday').onclick = () => { const n = new Date(); setDateIso(fmtIso(n.getFullYear(), n.getMonth(), n.getDate())); $('calPop').hidden = true; };
+$('calYesterday').onclick = () => { const n = new Date(); n.setDate(n.getDate() - 1); setDateIso(fmtIso(n.getFullYear(), n.getMonth(), n.getDate())); $('calPop').hidden = true; };
+$('calClose').onclick = () => { $('calPop').hidden = true; };
+document.addEventListener('click', e => {
+  if (!$('calPop').hidden && !e.target.closest('.tgl')) $('calPop').hidden = true;
+});
+
+async function admin(path, body) {
+  const r = await fetch('/api/admin/' + path, {
+    method: body ? 'POST' : 'GET', cache: 'no-store',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (localStorage.getItem('sunmori_admin_token') || '') },
+    body: body && JSON.stringify(body)
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.status === 'error') throw new Error(j.message || 'Gagal (HTTP ' + r.status + '). Masuk dulu di panel admin.');
+  return j;
+}
+// Data sinkronisasi disimpan agar bisa diulang tanpa memilih foto lagi.
+function pendingSync() {
+  try { return JSON.parse(localStorage.getItem('gb_up_sync')); } catch (e) { return null; }
+}
+function showSync(label) {
+  const job = pendingSync();
+  $('bSync').hidden = !job;
+  if (job) $('bSync').textContent = `${label || 'Ulangi sinkronisasi'} (${job.folderDate.split('-').reverse().join('/')}, ${job.lokasi}${job.autoWm === false ? ', sync saja' : ''})`;
+}
+async function runSync() {
+  const job = pendingSync();
+  say(job.autoWm === false ? 'Menjalankan sinkronisasi saja...' : 'Menjalankan sinkronisasi, tanda air, dan pemindaian AI...');
+  const r = await admin('folders/add', { autoWm: true, autoAi: true, ...job, autoSync: true });
+  localStorage.removeItem('gb_up_sync');
+  showSync();
+  return r;
+}
+$('bSync').onclick = async () => {
+  if (busy || !pendingSync()) return;
+  setBusy(true);
+  try {
+    const r = await runSync();
+    say(`Sinkronisasi terkirim. ${r.message}\nBrowser boleh ditutup.`);
+  } catch (e) {
+    say(`Sinkronisasi gagal: ${e.message}\nMasuk lagi di panel admin, lalu tekan tombol sinkronisasi.`);
+  } finally {
+    setBusy(false);
+  }
+};
+// Formulir baru tampil setelah server menerima sesi admin.
+say('Memeriksa sesi admin...');
+admin('bootstrap').then(j => {
+  $('isi').hidden = false;
+  say('');
+  showSync();
+  for (const n of ['', ...(j.settings.locations || [])]) $('lok').add(new Option(n || '(pilih lokasi)', n));
+  const last = localStorage.getItem('gb_up_lok');
+  if ((j.settings.locations || []).includes(last)) $('lok').value = last;
+}).catch(e => say(e.message));
+
+const signIn = () => new Promise((ok, no) => google.accounts.oauth2.initTokenClient({
+  client_id: $('cid').value.trim(), scope: 'https://www.googleapis.com/auth/drive.file',
+  callback: r => { if (!r.access_token) return no(new Error('Gagal masuk ke Google.')); token = r.access_token; ok(); },
+  error_callback: () => no(new Error('Masuk ke Google dibatalkan.'))
+}).requestAccessToken({ prompt: '' }));
+
+const sleep = ms => new Promise(ok => setTimeout(ok, ms));
+let waiting = null;
+// Sesi habis: proses dijeda (tidak gagal) sampai tombol ditekan.
+function relogin(old) {
+  if (old !== token) return Promise.resolve();
+  return waiting || (waiting = new Promise(ok => {
+    $('lanjut').hidden = false;
+    $('lanjut').onclick = () => signIn().then(() => { $('lanjut').hidden = true; waiting = null; ok(); }, e => say(e.message));
+  }));
+}
+// Coba ulang otomatis jika jaringan putus atau Drive sedang sibuk.
+async function drive(url, opt = {}) {
+  for (let n = 0; ; n++) {
+    const used = token;
+    let r;
+    try {
+      r = await fetch(url, { ...opt, signal: AbortSignal.timeout(90000), headers: { ...opt.headers, Authorization: 'Bearer ' + used } });
+      if (r.ok) return await r.json();
+    } catch (e) { r = null; }
+    if (r && r.status === 401) { await relogin(used); n--; continue; }
+    const body = r && !r.ok ? await r.text().catch(() => '') : '';
+    if (r && r.status === 403 && /storageQuotaExceeded/i.test(body))
+      throw Object.assign(new Error('Penyimpanan Google Drive penuh. Kosongkan ruang, lalu unggah lagi.'), { fatal: true });
+    const busy = !r || r.ok || r.status >= 500 || r.status === 429 || (r.status === 403 && /rateLimit/i.test(body));
+    // Unggahan (POST) tidak diulang di sini agar tidak dobel; diulang oleh uploadOne.
+    if (!busy || opt.method === 'POST' || n >= 6) {
+      let why = '';
+      try { why = JSON.parse(body).error.message; } catch (e) {}
+      throw new Error('Drive gagal' + (r ? ' (HTTP ' + r.status + ')' + (why ? ': ' + why : '') : ': jaringan'));
+    }
+    await sleep(Math.min(60000, 2000 * 2 ** n));
+  }
+}
+const quote = s => "'" + s.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
+const postJson = (url, data) => drive(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+
+async function folder(name, parent) {
+  const q = `name=${quote(name)} and mimeType='${FOLDER}' and trashed=false` + (parent ? ` and '${parent}' in parents` : '');
+  const found = (await drive(DRIVE + '?q=' + encodeURIComponent(q))).files[0];
+  if (found) return found.id;
+  return (await postJson(DRIVE, { name, mimeType: FOLDER, parents: parent ? [parent] : undefined })).id;
+}
+
+// Ambil DateTimeOriginal dari foto asli (dipakai filter Jam).
+async function readDate(file) {
+  const v = new DataView(await file.slice(0, 262144).arrayBuffer());
+  for (let p = 2; p + 4 < v.byteLength && v.getUint8(p) === 255; p += 2 + v.getUint16(p + 2)) {
+    if (v.getUint8(p + 1) !== 0xE1 || v.getUint32(p + 4) !== 0x45786966) continue;
+    const t = p + 10, le = v.getUint16(t) === 0x4949;
+    const u16 = o => v.getUint16(o, le), u32 = o => v.getUint32(o, le);
+    const find = (ifd, tag) => { for (let i = 0; i < u16(ifd); i++) { const e = ifd + 2 + i * 12; if (u16(e) === tag) return e; } };
+    const ifd0 = t + u32(t + 4), sub = find(ifd0, 0x8769);
+    const e = (sub && find(t + u32(sub + 8), 0x9003)) || find(ifd0, 0x132);
+    return e ? String.fromCharCode(...new Uint8Array(v.buffer, t + u32(e + 8), 19)) : '';
+  }
+  return '';
+}
+// Blok EXIF kecil berisi tanggal & jam saja (tanpa GPS dan rotasi ganda).
+function exifBlock(date) {
+  const b = new Uint8Array(74), v = new DataView(b.buffer);
+  b.set([255, 225, 0, 72, 69, 120, 105, 102, 0, 0, 73, 73, 42, 0, 8, 0, 0, 0]);
+  const entry = (o, tag, type, count, val) => { v.setUint16(o, 1, true); v.setUint16(o + 2, tag, true); v.setUint16(o + 4, type, true); v.setUint32(o + 6, count, true); v.setUint32(o + 10, val, true); };
+  entry(18, 0x8769, 4, 1, 26);
+  entry(36, 0x9003, 2, 20, 44);
+  for (let i = 0; i < 19; i++) b[54 + i] = date.charCodeAt(i);
+  return b;
+}
+// Baca foto: cara cepat dulu, lalu cadangan lewat <img>. Jika tetap gagal, laporkan penyebab aslinya.
+async function decode(file) {
+  try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) {}
+  await sleep(1000);
+  const url = URL.createObjectURL(file);
+  try {
+    const el = new Image();
+    el.src = url;
+    await el.decode();
+    el.close = () => { el.src = ''; };
+    return el;
+  } catch (e) {
+    const mb = (file.size / 1048576).toFixed(1) + ' MB';
+    try { await file.arrayBuffer(); } catch (r) {
+      throw new Error(`File tidak bisa diakses HP (${r.name}, ${mb})`);
+    }
+    throw new Error(`Foto terbaca tapi gagal didekode (${e.name}, ${mb})`);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+// Setelah ada foto gagal dikompres, sisanya dikerjakan satu per satu agar hemat RAM.
+let hemat = false, giliran = Promise.resolve();
+async function compress(file, date, canvas) {
+  if (!hemat) {
+    try { return await kompres(file, date, canvas); } catch (e) { hemat = true; }
+  }
+  const hasil = giliran.then(() => kompres(file, date, canvas));
+  giliran = hasil.catch(() => {});
+  return hasil;
+}
+async function kompres(file, date, canvas) {
+  const img = await decode(file);
+  const s = Math.min(1, MAX / Math.max(img.width, img.height));
+  canvas.width = Math.round(img.width * s);
+  canvas.height = Math.round(img.height * s);
+  canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+  img.close();
+  const jpg = await new Promise(ok => canvas.toBlob(ok, 'image/jpeg', QUALITY));
+  if (!jpg) throw new Error('Kompres gagal (memori HP mungkin penuh)');
+  return date ? new Blob([jpg.slice(0, 2), exifBlock(date), jpg.slice(2)], { type: 'image/jpeg' }) : jpg;
+}
+function send(blob, name, parent) {
+  const body = new FormData();
+  body.append('metadata', new Blob([JSON.stringify({ name, parents: [parent] })], { type: 'application/json' }));
+  body.append('file', blob);
+  return drive('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', { method: 'POST', body });
+}
+
+async function uploadOne(blob, name, parent) {
+  for (let n = 0; ; n++) {
+    try { return await send(blob, name, parent); } catch (e) {
+      if (e.fatal || n >= 5) throw e;
+      await sleep(Math.min(60000, 2000 * 2 ** n));
+      // Bisa saja sudah masuk walau balasannya hilang.
+      const q = `name=${quote(name)} and '${parent}' in parents and trashed=false`;
+      if ((await drive(DRIVE + '?q=' + encodeURIComponent(q))).files.length) return;
+    }
+  }
+}
+for (const k of ['tgl', 'lok', 'mode']) {
+  $(k).addEventListener('input', resetConfirm);
+  $(k).addEventListener('change', resetConfirm);
+}
+window.addEventListener('beforeunload', e => { if (busy) e.preventDefault(); });
+
+function setBusy(on) {
+  busy = on;
+  for (const el of $('isi').querySelectorAll('input, select, button')) if (el.id !== 'lanjut') el.disabled = on;
+}
+$('go').onclick = async e => {
+  if (e.detail > 1 || busy) return; // klik ganda diabaikan
+  const files = picked, date = isoDate(), lokasi = $('lok').value, sa = $('sa').value.trim();
+  if (!$('cid').value || !sa || !date || !lokasi || !files.length) return say('Lengkapi pengaturan, tanggal, lokasi, dan foto.');
+  if (!confirmed) {
+    confirmed = true;
+    $('go').textContent = 'Ya, unggah';
+    return say(`Periksa dulu:\nJumlah foto: ${files.length}\nTanggal: ${$('hari').textContent}\nLokasi: ${lokasi}\nProses: ${$('mode').selectedOptions[0].text}`);
+  }
+  resetConfirm();
+  hemat = false;
+  const full = $('mode').value === 'full';
+  localStorage.setItem('gb_up_lok', lokasi);
+  setBusy(true);
+  $('go').textContent = 'Sedang memproses...';
+  $('bar').value = 0;
+  let lock;
+  try {
+    await signIn();
+    // Cegah layar HP/laptop tidur selama upload.
+    const awake = async () => { if (busy && !document.hidden) lock = await navigator.wakeLock?.request('screen').catch(() => null); };
+    document.onvisibilitychange = awake;
+    await awake();
+    say('Menyiapkan folder...');
+    const root = await folder('Galeri Bear Upload');
+    const shared = await drive(`${DRIVE}/${root}/permissions?fields=permissions(emailAddress)`);
+    if (!shared.permissions.some(p => (p.emailAddress || '').toLowerCase() === sa.toLowerCase()))
+      await postJson(`${DRIVE}/${root}/permissions?sendNotificationEmail=false`, { type: 'user', role: 'reader', emailAddress: sa });
+    const id = await folder(date.split('-').reverse().join('-') + ' ' + lokasi, root);
+
+    // Foto yang sudah ada dilewati, sehingga unggahan bisa dilanjutkan.
+    const have = new Set();
+    let page = '';
+    do {
+      const r = await drive(`${DRIVE}?q=${encodeURIComponent(`'${id}' in parents and trashed=false`)}&pageSize=1000&fields=nextPageToken,files(name)&pageToken=${page}`);
+      r.files.forEach(f => have.add(f.name));
+      page = r.nextPageToken || '';
+    } while (page);
+
+    const total = files.length;
+    let next = 0, skipped = 0, uploaded = 0, kompresSelesai = false, batas = 0;
+    const failed = [], queue = [];
+    let stop = null; // diisi jika proses harus berhenti total (Drive penuh)
+
+    $('bar').max = total || 1;
+    $('bar').value = 0;
+    const report = () => {
+      const done = uploaded + skipped + failed.length;
+      const siap = queue.length + done;
+      $('bar').value = done;
+      say((kompresSelesai ? `Unggah: ${uploaded} masuk, sisa ${total - done}` : `Kompres: ${siap}/${batas} dari ${total}`) +
+        ` | Lewati ${skipped} | Gagal ${failed.length}\nBiarkan halaman tetap terbuka.`);
+    };
+    report();
+
+    // Producer: kompres paralel dengan reuse canvas; hasilnya ditampung dulu.
+    const producer = async () => {
+      const canvas = document.createElement('canvas');
+      try {
+        while (!stop && next < batas) {
+          const file = files[next++];
+          try {
+            // Baca EXIF 1x per foto; dipakai untuk nama unik sekaligus metadata jam.
+            const date = await readDate(file).catch(() => ''); // EXIF rusak: tetap diunggah
+            const stamp = date.replace(/\D/g, '') || String(file.lastModified);
+            const name = file.name.replace(/\.\w+$/, '') + '_' + stamp + '.jpg';
+            if (have.has(name)) { skipped++; report(); continue; }
+            have.add(name);
+            const blob = await compress(file, date, canvas);
+            queue.push({ blob, name });
+            report();
+          } catch (e) {
+            failed.push({ name: file.name, why: e.message });
+            report();
+          }
+        }
+      } finally {
+        canvas.width = canvas.height = 0;
+      }
+    };
+
+    // Consumer: unggah setelah satu kelompok selesai dikompres.
+    const consumer = async () => {
+      while (true) {
+        if (stop || !queue.length) return;
+        const item = queue.shift();
+        try {
+          await uploadOne(item.blob, item.name, id);
+          uploaded++;
+        } catch (e) {
+          failed.push({ name: item.name, why: e.message });
+          if (e.fatal) {
+            stop = e;
+            queue.length = 0;
+          }
+        }
+        item.blob = null;
+        report();
+      }
+    };
+
+    // Bertahap: kompres 100, unggah 100, lalu lanjut.
+    while (!stop && next < total) {
+      batas = Math.min(total, next + BATCH);
+      kompresSelesai = false;
+      await Promise.all(Array.from({ length: COMP_LANES }, producer));
+      kompresSelesai = true;
+      report();
+      await Promise.all(Array.from({ length: UP_LANES }, consumer));
+    }
+
+    const job = { folderLink: id, folderDate: date, lokasi, autoWm: full, autoAi: full };
+    if (stop || failed.length) {
+      const masuk = uploaded + skipped;
+      if (masuk) { localStorage.setItem('gb_up_sync', JSON.stringify(job)); showSync('Sinkronkan yang sudah masuk'); }
+      const daftar = failed.slice(0, 10).map(f => `• ${f.name}: ${f.why}`).join('\n') + (failed.length > 10 ? `\n• dan ${failed.length - 10} lainnya` : '');
+      return say(`${stop ? stop.message : `${failed.length} foto gagal.`}\n${masuk} foto sudah ada di Drive.\n${daftar}\nTekan Kompres dan unggah untuk mengulang` + (masuk ? ', atau sinkronkan yang sudah masuk.' : '.'));
+    }
+    localStorage.setItem('gb_up_sync', JSON.stringify(job));
+    let r;
+    try { r = await runSync(); } catch (e) {
+      showSync();
+      return say(`Foto sudah masuk Drive, tetapi sinkronisasi gagal: ${e.message}\nMasuk lagi di panel admin, lalu tekan Ulangi sinkronisasi.`);
+    }
+    say(`Selesai. ${uploaded} foto diunggah, ${skipped} dilewati karena sudah ada. ${r.message}\nBrowser boleh ditutup. ${full ? 'Sync, watermark, dan scan AI' : 'Sync'} berjalan di server.`);
+  } catch (e) {
+    say(e.message);
+  } finally {
+    setBusy(false);
+    $('go').textContent = 'Kompres dan unggah';
+    lock?.release();
+  }
+};
+</script>
+</body>
+</html>
