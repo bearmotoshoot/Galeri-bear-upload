@@ -115,18 +115,41 @@ internal val ControlCornerShape = RoundedCornerShape(12.dp)
 internal val CardCornerShape = RoundedCornerShape(18.dp)
 internal val PillCornerShape = RoundedCornerShape(999.dp)
 
+// Palette rules: Top-edge highlight, text hierarchy, and status tints
+internal val CarbonBg = Color(0xFF09090B)
+internal val CarbonSurface = Color(0xFF121215)
+internal val CarbonSurfaceElevated = Color(0xFF18181B)
+internal val CarbonBorder = Color(0xFF27272A)
+internal val CarbonTopHighlight = Color(0xFF3F3F46)
+internal val TopHighlightBrush = Brush.verticalGradient(
+    colors = listOf(Color(0x1AFFFFFF), Color.Transparent),
+    startY = 0f,
+    endY = 12f
+)
+
+internal val TextWhite = Color(0xFFFFFFFF)
+internal val TextSoft = Color(0xFFF4F4F5)
+internal val TextMuted = Color(0xFFA1A1AA)
+internal val TextDim = Color(0xFF71717A)
+internal val CyanSolid = Color(0xFF22D3EE)
+internal val CyanLight = Color(0xFF67E8F9)
+internal val CyanSoftBg = Color(0x1F22D3EE) // rgba(34,211,238, 0.12)
+internal val CyanSoftBorder = Color(0x5922D3EE) // rgba(34,211,238, 0.35)
+
 internal val SuccessAccent = Color(0xFF34D399)
-internal val SuccessContainer = Color(0xFF0E241E)
-internal val SuccessBorder = Color(0xFF1D5242)
+internal val SuccessContainer = Color(0x1F34D399) // rgba(52,211,153, 0.12)
+internal val SuccessBorder = Color(0x5934D399)
 internal val WarningAccent = Color(0xFFFBBF24)
-internal val WarningContainer = Color(0xFF261E0F)
-internal val WarningBorder = Color(0xFF6B5322)
-internal val ErrorBorder = Color(0xFF6E2D38)
-internal val InfoBorder = Color(0xFF1B4D5C)
-internal val InfoContainer = Color(0xFF0D252E)
+internal val WarningContainer = Color(0x1FFBBF24) // rgba(251,191,36, 0.12)
+internal val WarningBorder = Color(0x59FBBF24)
+internal val ErrorAccent = Color(0xFFF87171)
+internal val ErrorContainer = Color(0x1FF87171) // rgba(248,113,113, 0.12)
+internal val ErrorBorder = Color(0x59F87171)
+internal val InfoContainer = Color(0x1F22D3EE)
+internal val InfoBorder = Color(0x5922D3EE)
 
 private const val CUSTOM_TAB_TOOLBAR_COLOR = 0xFF161B22.toInt()
-private const val CUSTOM_TAB_NAV_BAR_COLOR = 0xFF0E1116.toInt()
+private const val CUSTOM_TAB_NAV_BAR_COLOR = 0xFF09090B.toInt()
 
 internal fun openExternalUrl(context: Context, url: String) {
     val parsedUri = Uri.parse(url)
@@ -248,8 +271,8 @@ internal fun BrandHeader(
                 .background(
                     Brush.linearGradient(
                         colors = listOf(
-                            MaterialTheme.colorScheme.primary,
-                            Color(0xFF0C8FA3)
+                            CyanSolid,
+                            Color(0xFF0891B2)
                         )
                     )
                 ),
@@ -258,7 +281,7 @@ internal fun BrandHeader(
             Icon(
                 imageVector = Icons.Rounded.CloudUpload,
                 contentDescription = "Ikon Galeri Bear Upload",
-                tint = MaterialTheme.colorScheme.onPrimary,
+                tint = CarbonBg,
                 modifier = Modifier.size(22.dp)
             )
         }
@@ -270,7 +293,7 @@ internal fun BrandHeader(
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = (-0.3).sp
                 ),
-                color = MaterialTheme.colorScheme.onBackground
+                color = TextWhite
             )
             Text(
                 text = "Admin Galeri Bear",
@@ -278,7 +301,7 @@ internal fun BrandHeader(
                     fontSize = 12.sp,
                     lineHeight = 16.sp
                 ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = TextMuted
             )
         }
     }
@@ -304,20 +327,22 @@ internal fun AdminNavRow(
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = CyanLight,
                     modifier = Modifier.size(15.dp)
                 )
             },
-            contentColor = MaterialTheme.colorScheme.primary,
-            borderColor = MaterialTheme.colorScheme.outlineVariant,
+            contentColor = CyanLight,
+            borderColor = CyanSoftBorder,
+            containerColor = CyanSoftBg,
             onClick = onOpenPanelAdmin,
             testTag = "panel_admin_button"
         )
         NavPillButton(
             text = "Katalog",
             leadingIcon = null,
-            contentColor = MaterialTheme.colorScheme.primary,
-            borderColor = MaterialTheme.colorScheme.outlineVariant,
+            contentColor = CyanLight,
+            borderColor = CarbonBorder,
+            containerColor = CarbonSurfaceElevated,
             onClick = onOpenKatalog,
             testTag = "katalog_button"
         )
@@ -328,12 +353,13 @@ internal fun AdminNavRow(
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.Logout,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error,
+                        tint = ErrorAccent,
                         modifier = Modifier.size(15.dp)
                     )
                 },
-                contentColor = MaterialTheme.colorScheme.error,
+                contentColor = ErrorAccent,
                 borderColor = ErrorBorder,
+                containerColor = ErrorContainer,
                 onClick = onLogout,
                 testTag = "admin_logout_button"
             )
@@ -347,13 +373,14 @@ private fun NavPillButton(
     leadingIcon: (@Composable () -> Unit)?,
     contentColor: Color,
     borderColor: Color,
+    containerColor: Color,
     onClick: () -> Unit,
     testTag: String
 ) {
     Surface(
         onClick = onClick,
         shape = PillCornerShape,
-        color = MaterialTheme.colorScheme.surfaceVariant,
+        color = containerColor,
         border = BorderStroke(1.dp, borderColor),
         modifier = Modifier
             .minimumInteractiveComponentSize()
@@ -423,7 +450,7 @@ internal fun BatteryOptimizationBanner(
                         fontSize = 12.sp,
                         lineHeight = 16.sp
                     ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = TextMuted
                 )
             }
         }
@@ -473,20 +500,20 @@ internal fun LogoutConfirmDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = CarbonSurface,
         shape = CardCornerShape,
         title = {
             Text(
                 text = "Keluar dari Admin?",
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface
+                color = TextWhite
             )
         },
         text = {
             Text(
                 text = "Token admin dan sesi Google Drive di perangkat ini akan dihapus. Anda perlu masuk lagi dengan password admin.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = TextMuted
             )
         },
         confirmButton = {
@@ -497,7 +524,7 @@ internal fun LogoutConfirmDialog(
                 Text(
                     text = "Keluar",
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.error
+                    color = ErrorAccent
                 )
             }
         },
@@ -509,7 +536,7 @@ internal fun LogoutConfirmDialog(
                 Text(
                     text = "Batal",
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = TextDim
                 )
             }
         }
@@ -523,7 +550,7 @@ internal fun CellularWarningDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = CarbonSurface,
         shape = CardCornerShape,
         icon = {
             Icon(
@@ -537,14 +564,14 @@ internal fun CellularWarningDialog(
             Text(
                 text = "Memakai Data Seluler",
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface
+                color = TextWhite
             )
         },
         text = {
             Text(
                 text = "Wi-Fi tidak terhubung. Unggahan foto akan memakai kuota data seluler Anda. Lanjutkan?",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = TextMuted
             )
         },
         confirmButton = {
@@ -555,7 +582,7 @@ internal fun CellularWarningDialog(
                 Text(
                     text = "Lanjutkan",
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.primary
+                    color = CyanLight
                 )
             }
         },
@@ -567,7 +594,7 @@ internal fun CellularWarningDialog(
                 Text(
                     text = "Batal",
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = TextDim
                 )
             }
         }
@@ -580,12 +607,20 @@ internal fun UploadHistoryCard(
     onClear: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = CardCornerShape,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    Box(
         modifier = modifier
             .fillMaxWidth()
+            .clip(CardCornerShape)
+            .background(CarbonSurface)
+            .border(1.dp, CarbonBorder, CardCornerShape)
+            .drawBehind {
+                drawLine(
+                    color = CarbonTopHighlight,
+                    start = androidx.compose.ui.geometry.Offset(0f, 0f),
+                    end = androidx.compose.ui.geometry.Offset(size.width, 0f),
+                    strokeWidth = 1.dp.toPx()
+                )
+            }
             .testTag("upload_history_card")
     ) {
         Column(
@@ -604,13 +639,13 @@ internal fun UploadHistoryCard(
                     Icon(
                         imageVector = Icons.Rounded.History,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = CyanLight,
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
                         text = "Riwayat Unggahan (${entries.size})",
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = TextWhite
                     )
                 }
                 IconButton(
@@ -620,7 +655,7 @@ internal fun UploadHistoryCard(
                     Icon(
                         imageVector = Icons.Rounded.DeleteOutline,
                         contentDescription = "Hapus riwayat unggahan",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = TextDim,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -630,7 +665,7 @@ internal fun UploadHistoryCard(
                 if (idx > 0) {
                     HorizontalDivider(
                         thickness = 1.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                        color = CarbonBorder.copy(alpha = 0.6f)
                     )
                 }
                 UploadHistoryRow(entry)
@@ -643,7 +678,7 @@ internal fun UploadHistoryCard(
 private fun UploadHistoryRow(entry: UploadHistoryEntry) {
     val (statusLabel, statusColor) = when (entry.status) {
         "ok" -> "Berhasil" to SuccessAccent
-        "partial" -> "Sebagian gagal" to MaterialTheme.colorScheme.error
+        "partial" -> "Sebagian gagal" to ErrorAccent
         "sync_failed" -> "Sync gagal" to WarningAccent
         "stopped" -> "Dijeda" to WarningAccent
         else -> "Selesai" to SuccessAccent
@@ -673,7 +708,7 @@ private fun UploadHistoryRow(entry: UploadHistoryEntry) {
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold
                 ),
-                color = MaterialTheme.colorScheme.onSurface,
+                color = TextSoft,
                 modifier = Modifier.weight(1f)
             )
             Text(
@@ -688,7 +723,7 @@ private fun UploadHistoryRow(entry: UploadHistoryEntry) {
         Text(
             text = "${entry.uploaded} masuk, ${entry.skipped} lewat, ${entry.failed} gagal • $duration$speed",
             style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = TextMuted
         )
         Text(
             text = buildString {
@@ -699,7 +734,7 @@ private fun UploadHistoryRow(entry: UploadHistoryEntry) {
                 }
             },
             style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f)
+            color = TextDim
         )
     }
 }
@@ -716,11 +751,20 @@ internal fun AdminLoginCard(
 ) {
     var passwordVisible by remember { mutableStateOf(false) }
 
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = CardCornerShape,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = modifier.fillMaxWidth()
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(CardCornerShape)
+            .background(CarbonSurface)
+            .border(1.dp, CarbonBorder, CardCornerShape)
+            .drawBehind {
+                drawLine(
+                    color = CarbonTopHighlight,
+                    start = androidx.compose.ui.geometry.Offset(0f, 0f),
+                    end = androidx.compose.ui.geometry.Offset(size.width, 0f),
+                    strokeWidth = 1.dp.toPx()
+                )
+            }
     ) {
         Column(
             modifier = Modifier.padding(20.dp),
@@ -733,12 +777,12 @@ internal fun AdminLoginCard(
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold
                     ),
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = TextWhite
                 )
                 Text(
                     text = "Gunakan password admin galeribear.web.id untuk mulai mengunggah foto.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = TextMuted
                 )
             }
 
@@ -756,7 +800,7 @@ internal fun AdminLoginCard(
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold
                     ),
-                    color = Color(0xFFCFD9E3)
+                    color = TextSoft
                 )
                 OutlinedTextField(
                     value = passwordInput,
@@ -764,7 +808,7 @@ internal fun AdminLoginCard(
                     placeholder = {
                         Text(
                             text = "Masukkan password admin",
-                            color = Color(0xFF6F7E90),
+                            color = TextDim,
                             style = MaterialTheme.typography.bodyLarge
                         )
                     },
@@ -801,18 +845,18 @@ internal fun AdminLoginCard(
                                 } else {
                                     "Tampilkan password"
                                 },
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                tint = TextMuted
                             )
                         }
                     },
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-                        cursorColor = MaterialTheme.colorScheme.primary
+                        focusedBorderColor = CyanSolid,
+                        unfocusedBorderColor = CarbonBorder,
+                        focusedContainerColor = CarbonSurfaceElevated,
+                        unfocusedContainerColor = CarbonSurfaceElevated,
+                        focusedTextColor = TextWhite,
+                        unfocusedTextColor = TextSoft,
+                        cursorColor = CyanSolid
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -828,10 +872,10 @@ internal fun AdminLoginCard(
                 onClick = onSubmit,
                 enabled = !isLoading,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
-                    disabledContentColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
+                    containerColor = CyanSolid,
+                    contentColor = CarbonBg,
+                    disabledContainerColor = CyanSolid.copy(alpha = 0.45f),
+                    disabledContentColor = CarbonBg.copy(alpha = 0.7f)
                 ),
                 shape = ControlCornerShape,
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
@@ -842,7 +886,7 @@ internal fun AdminLoginCard(
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(
-                        color = MaterialTheme.colorScheme.onPrimary,
+                        color = CarbonBg,
                         strokeWidth = 2.dp,
                         modifier = Modifier.size(18.dp)
                     )
@@ -865,9 +909,9 @@ private fun InlineBanner(
     text: String,
     isError: Boolean
 ) {
-    val container = if (isError) MaterialTheme.colorScheme.errorContainer else InfoContainer
+    val container = if (isError) ErrorContainer else InfoContainer
     val border = if (isError) ErrorBorder else InfoBorder
-    val content = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+    val content = if (isError) ErrorAccent else CyanLight
 
     Row(
         modifier = Modifier
@@ -909,21 +953,21 @@ internal fun GaleriBearDatePickerDialog(
     }
     val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
     val pickerColors = DatePickerDefaults.colors(
-        containerColor = MaterialTheme.colorScheme.surface,
-        titleContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        headlineContentColor = MaterialTheme.colorScheme.onSurface,
-        weekdayContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        subheadContentColor = MaterialTheme.colorScheme.onSurface,
-        yearContentColor = MaterialTheme.colorScheme.onSurface,
-        currentYearContentColor = MaterialTheme.colorScheme.primary,
-        selectedYearContentColor = MaterialTheme.colorScheme.onPrimary,
-        selectedYearContainerColor = MaterialTheme.colorScheme.primary,
-        dayContentColor = MaterialTheme.colorScheme.onSurface,
-        selectedDayContentColor = MaterialTheme.colorScheme.onPrimary,
-        selectedDayContainerColor = MaterialTheme.colorScheme.primary,
-        todayContentColor = MaterialTheme.colorScheme.primary,
-        todayDateBorderColor = MaterialTheme.colorScheme.primary,
-        navigationContentColor = MaterialTheme.colorScheme.onSurface
+        containerColor = CarbonSurface,
+        titleContentColor = TextMuted,
+        headlineContentColor = TextWhite,
+        weekdayContentColor = TextMuted,
+        subheadContentColor = TextSoft,
+        yearContentColor = TextSoft,
+        currentYearContentColor = CyanSolid,
+        selectedYearContentColor = CarbonBg,
+        selectedYearContainerColor = CyanSolid,
+        dayContentColor = TextSoft,
+        selectedDayContentColor = CarbonBg,
+        selectedDayContainerColor = CyanSolid,
+        todayContentColor = CyanSolid,
+        todayDateBorderColor = CyanSolid,
+        navigationContentColor = TextWhite
     )
 
     DatePickerDialog(
@@ -945,7 +989,7 @@ internal fun GaleriBearDatePickerDialog(
                 Text(
                     text = "Pilih",
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.primary
+                    color = CyanLight
                 )
             }
         },
@@ -957,7 +1001,7 @@ internal fun GaleriBearDatePickerDialog(
                 Text(
                     text = "Batal",
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = TextDim
                 )
             }
         }
@@ -1020,25 +1064,25 @@ internal fun StatusLogCard(
     val isSuccess = !isBusy && (lower.startsWith("selesai") || lower.startsWith("sinkronisasi terkirim"))
 
     val containerColor = when {
-        isError -> MaterialTheme.colorScheme.errorContainer
+        isError -> ErrorContainer
         isWarning -> WarningContainer
         isSuccess -> SuccessContainer
         isConfirmed || isBusy -> InfoContainer
-        else -> MaterialTheme.colorScheme.surfaceVariant
+        else -> CarbonSurfaceElevated
     }
     val borderColor = when {
         isError -> ErrorBorder
         isWarning -> WarningBorder
         isSuccess -> SuccessBorder
         isConfirmed || isBusy -> InfoBorder
-        else -> MaterialTheme.colorScheme.outlineVariant
+        else -> CarbonBorder
     }
     val accentColor = when {
-        isError -> MaterialTheme.colorScheme.error
+        isError -> ErrorAccent
         isWarning -> WarningAccent
         isSuccess -> SuccessAccent
-        isConfirmed || isBusy -> MaterialTheme.colorScheme.primary
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
+        isConfirmed || isBusy -> CyanLight
+        else -> TextMuted
     }
     val headerLabel = when {
         isBusy && isWaitingForNetwork -> "Menunggu Jaringan"
@@ -1061,12 +1105,20 @@ internal fun StatusLogCard(
     val safeFraction = if (progressMax > 0f) (progressValue / progressMax).coerceIn(0f, 1f) else 0f
     val percent = (safeFraction * 100f).toInt()
 
-    Surface(
-        color = containerColor,
-        shape = ControlCornerShape,
-        border = BorderStroke(1.dp, borderColor),
+    Box(
         modifier = modifier
             .fillMaxWidth()
+            .clip(ControlCornerShape)
+            .background(containerColor)
+            .border(1.dp, borderColor, ControlCornerShape)
+            .drawBehind {
+                drawLine(
+                    color = CarbonTopHighlight,
+                    start = androidx.compose.ui.geometry.Offset(0f, 0f),
+                    end = androidx.compose.ui.geometry.Offset(size.width, 0f),
+                    strokeWidth = 1.dp.toPx()
+                )
+            }
             .semantics { liveRegion = LiveRegionMode.Polite }
             .testTag("status_log_card")
     ) {
@@ -1103,7 +1155,7 @@ internal fun StatusLogCard(
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontWeight = FontWeight.ExtraBold
                         ),
-                        color = if (isWaitingForNetwork) WarningAccent else MaterialTheme.colorScheme.primary
+                        color = if (isWaitingForNetwork) WarningAccent else CyanLight
                     )
                 } else if (!isBusy && onDismiss != null) {
                     IconButton(
@@ -1127,8 +1179,8 @@ internal fun StatusLogCard(
                         .fillMaxWidth()
                         .height(10.dp)
                         .clip(PillCornerShape),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    color = CyanSolid,
+                    trackColor = CarbonSurfaceElevated,
                     strokeCap = StrokeCap.Round
                 )
             }
@@ -1139,7 +1191,7 @@ internal fun StatusLogCard(
                     fontSize = 14.sp,
                     lineHeight = 20.sp
                 ),
-                color = MaterialTheme.colorScheme.onSurface
+                color = TextSoft
             )
 
             if (isBusy && onStopUpload != null) {
@@ -1148,8 +1200,8 @@ internal fun StatusLogCard(
                     shape = ControlCornerShape,
                     border = BorderStroke(1.dp, ErrorBorder),
                     colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
-                        contentColor = MaterialTheme.colorScheme.error
+                        containerColor = ErrorContainer,
+                        contentColor = ErrorAccent
                     ),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                     modifier = Modifier
@@ -1190,13 +1242,13 @@ internal fun SecondaryPhotoButton(
         shape = ControlCornerShape,
         border = BorderStroke(
             width = 1.dp,
-            color = if (enabled) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant
+            color = if (enabled) CyanSoftBorder else CarbonBorder
         ),
         colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = MaterialTheme.colorScheme.primary,
-            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-            disabledContentColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+            containerColor = if (enabled) CyanSoftBg else CarbonSurfaceElevated,
+            contentColor = if (enabled) CyanLight else TextDim,
+            disabledContainerColor = CarbonSurfaceElevated,
+            disabledContentColor = TextDim.copy(alpha = 0.5f)
         ),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
         modifier = modifier
